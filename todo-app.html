@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskHive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0a0a0d;
+      --surface:    #111116;
+      --surface2:   #17171e;
+      --border:     #1f1f28;
+      --border2:    #2c2c38;
+      --text:       #ddd9d0;
+      --muted:      #4a4a55;
+      --muted2:     #303038;
+      --accent:     #7c6af0;
+      --accent-dim: #2e2860;
+      --accent-glow:#4b40b0;
+      --red:        #e05252;
+      --red-dim:    #3a1515;
+      --amber:      #d4923a;
+      --amber-dim:  #2e1e06;
+      --teal:       #3abfa0;
+      --teal-dim:   #0d2e26;
+      --font-display: 'DM Serif Display', serif;
+      --font-mono:    'DM Mono', monospace;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+    }
+
+    /* — noise overlay — */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem;
+    }
+
+    /* ── HEADER ── */
+    .header { margin-bottom: 2.5rem; }
+
+    .header h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 6vw, 3rem);
+      font-weight: 400;
+      color: var(--text);
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+
+    .header h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .header-sub {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ── INPUT AREA ── */
+    .input-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-main {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-main input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-main input::placeholder { color: var(--muted); }
+    .input-main input:focus { border-color: var(--accent); }
+
+    .btn-add {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: #bbb4ff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+    .btn-add:hover { background: var(--accent-glow); }
+    .btn-add:active { transform: scale(0.97); }
+
+    .input-row2 {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-row2 label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .input-row2 input[type="date"],
+    .input-row2 select {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .input-row2 input[type="date"]:focus,
+    .input-row2 select:focus { border-color: var(--accent); }
+    .input-row2 input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); cursor: pointer; }
+    .input-row2 select option { background: #1a1a22; }
+
+    /* ── STATS ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 1.25rem;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 26px;
+      color: var(--text);
+      line-height: 1;
+    }
+    .stat-num.danger { color: var(--red); }
+    .stat-label {
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    /* ── PROGRESS ── */
+    .progress-track {
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #534AB7, #a89aff);
+      border-radius: 2px;
+      transition: width 0.45s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ── FILTERS ── */
+    .filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      padding: 5px 13px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.03em;
+    }
+    .filter-btn:hover { border-color: var(--muted); color: var(--text); }
+    .filter-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: #bbb4ff;
+    }
+
+    /* ── TASK LIST ── */
+    .tasks { display: flex; flex-direction: column; gap: 6px; }
+
+    .task {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      transition: border-color 0.2s, opacity 0.2s;
+      animation: slideIn 0.22s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .task:hover { border-color: var(--border2); }
+    /* .task.done  { opacity: 0.38; } */
+    .task.overdue { border-color: #5c1f1f; }
+
+    /* check button */
+    .check {
+      width: 20px; height: 20px; min-width: 20px; margin-top: 1px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border2);
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .check:hover { border-color: var(--accent); }
+    .check.on {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+    }
+    .check.on::after {
+      content: '';
+      width: 5px; height: 9px;
+      border-right: 2px solid #a89aff;
+      border-bottom: 2px solid #a89aff;
+      transform: rotate(45deg) translate(-1px, -1px);
+      display: block;
+    }
+
+    /* body */
+    .task-body { flex: 1; min-width: 0; }
+
+    .task-text {
+      font-size: 13px;
+      color: #ccc9c0;
+      line-height: 1.5;
+    }
+    .task.done .task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      align-items: center;
+    }
+
+    /* badges */
+    .badge {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 2px 8px;
+      border-radius: 20px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .b-high   { background: var(--red-dim);   color: #e89090; border: 1px solid #5c2020; }
+    .b-medium { background: var(--amber-dim);  color: #d4a060; border: 1px solid #4a3010; }
+    .b-low    { background: var(--teal-dim);   color: #5dbfaa; border: 1px solid #1a4535; }
+
+    .b-due-normal { background: var(--surface2); color: var(--muted);    border: 1px solid var(--border2); }
+    .b-due-soon   { background: var(--amber-dim); color: #d4a060;        border: 1px solid #4a3010; }
+    .b-due-today  { background: #2e1a00;          color: #ffba55;        border: 1px solid #5a3800; }
+    .b-due-over   { background: var(--red-dim);   color: #e89090;        border: 1px solid #5c2020; }
+    .b-due-done   { background: var(--teal-dim);  color: #5dbfaa;        border: 1px solid #1a4535; }
+
+    /* delete */
+    .del {
+      background: transparent; border: none;
+      color: var(--muted2); cursor: pointer;
+      font-size: 18px; line-height: 1;
+      padding: 2px 4px; border-radius: 4px;
+      transition: color 0.15s;
+      flex-shrink: 0;
+      margin-top: 0px;
+    }
+    .del:hover { color: var(--red); }
+
+    /* empty */
+    .empty {
+      text-align: center;
+      padding: 3.5rem 0;
+      font-size: 13px;
+      color: var(--muted2);
+      font-style: italic;
+      font-family: var(--font-display);
+      font-size: 18px;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem; right: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: #a89aff;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 480px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .input-row2 { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="header">
+    <h1>Task <em>Hive</em></h1>
+    <p class="header-sub" id="date-label"></p>
+  </header>
+
+  <!-- Input block -->
+  <div class="input-block">
+    <div class="input-main">
+      <input type="text" id="task-input" placeholder="add your task…" autocomplete="off" />
+      <button class="btn-add" onclick="addTask()">+ add</button>
+    </div>
+    <div class="input-row2">
+      <label for="due-input">due</label>
+      <input type="date" id="due-input" />
+      <label for="priority-select" style="margin-left:8px;">priority</label>
+      <select id="priority-select">
+        <option value="high">🔴 high</option>
+        <option value="medium" selected>🟡 medium</option>
+        <option value="low">🟢 low</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-label">total</div></div>
+    <div class="stat"><div class="stat-num" id="s-done">0</div><div class="stat-label">done</div></div>
+    <div class="stat"><div class="stat-num" id="s-left">0</div><div class="stat-label">left</div></div>
+    <div class="stat"><div class="stat-num danger" id="s-over">0</div><div class="stat-label">overdue</div></div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">all</button>
+    <button class="filter-btn" data-filter="active">active</button>
+    <button class="filter-btn" data-filter="done">done</button>
+    <button class="filter-btn" data-filter="overdue">overdue</button>
+    <button class="filter-btn" data-filter="high">🔴 high</button>
+    <button class="filter-btn" data-filter="medium">🟡 medium</button>
+    <button class="filter-btn" data-filter="low">🟢 low</button>
+  </div>
+
+  <!-- Task list -->
+  <div class="tasks" id="tasks-list"></div>
+
+</div>
+
+<div class="toast" id="toast">saved</div>
+
+<script>
+  /* ── State ── */
+  const STORAGE_KEY = 'dark-todo-v1';
+  let tasks  = [];
+  let nextId = 1;
+  let filter = 'all';
+
+  /* ── Utils ── */
+  function todayStr() {
+    // return new Date().toISOString().split('T')[0];
+  }
+
+  function formatDateLabel(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  function dueStatus(due, done) {
+    if (!due) return null;
+    if (done) return 'done';
+    const today = todayStr();
+    if (due < today) return 'over';
+    const diff = (new Date(due) - new Date(today)) / 86400000;
+    if (diff === 0) return 'today';
+    if (diff <= 2)  return 'soon';
+    return 'normal';
+  }
+
+  function isOverdue(t) {
+    return !t.done && t.due && t.due < todayStr();
+  }
+
+  /* ── Storage ── */
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks, nextId }));
+      showToast();
+    } catch(e) {}
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        tasks  = data.tasks  || [];
+        nextId = data.nextId || (tasks.length ? Math.max(...tasks.map(t => t.id)) + 1 : 1);
+        return;
+      }
+    } catch(e) {}
+    /* default seed */
+    tasks = [
+      { id:1, text:'Build more projects', priority:'high',   due:'',         done:false },
+      { id:2, text:'Go for a concert',             priority:'medium', due:todayStr(), done:false },
+      { id:3, text:'Built a to-do list app',            priority:'',    due:'',         done:true  },
+    ];
+    nextId = 4;
+  }
+
+  /* ── Toast ── */
+  let toastTimer;
+  function showToast() {
+    const el = document.getElementById('toast');
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  /* ── Actions ── */
+  function addTask() {
+    const input = document.getElementById('task-input');
+    const text  = input.value.trim();
+    if (!text) { input.focus(); return; }
+    const priority = document.getElementById('priority-select').value;
+    const due      = document.getElementById('due-input').value;
+    tasks.unshift({ id: nextId++, text, priority, due, done: false });
+    input.value = '';
+    save();
+    render();
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) t.done = !t.done;
+    save(); render();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    save(); render();
+  }
+
+  /* ── Render ── */
+  function render() {
+    const total = tasks.length;
+    const done  = tasks.filter(t => t.done).length;
+    const left  = total - done;
+    const over  = tasks.filter(isOverdue).length;
+
+    document.getElementById('s-total').textContent = total;
+    document.getElementById('s-done').textContent  = done;
+    document.getElementById('s-left').textContent  = left;
+    document.getElementById('s-over').textContent  = over;
+    document.getElementById('progress-fill').style.width =
+      total ? Math.round((done / total) * 100) + '%' : '0%';
+
+    /* filter */
+    const map = {
+      all:     () => true,
+      active:  t => !t.done,
+      done:    t => t.done,
+      overdue: isOverdue,
+      high:    t => t.priority === 'high',
+      medium:  t => t.priority === 'medium',
+      low:     t => t.priority === 'low',
+    };
+    const visible = tasks.filter(map[filter] || (() => true));
+
+    const list = document.getElementById('tasks-list');
+
+    if (!visible.length) {
+      list.innerHTML = '<div class="empty">nothing here. enjoy the void.</div>';
+      return;
+    }
+
+    const duePrefixes = { over:'overdue · ', today:'today · ', soon:'in 2d · ', normal:'', done:'' };
+    const dueClasses  = { over:'b-due-over', today:'b-due-today', soon:'b-due-soon', normal:'b-due-normal', done:'b-due-done' };
+
+    list.innerHTML = visible.map(t => {
+      const status = dueStatus(t.due, t.done);
+      const dueBadge = status
+        ? `<span class="badge ${dueClasses[status]}">${duePrefixes[status]}${formatDateLabel(t.due)}</span>`
+        : '';
+      return `
+        <div class="task${t.done ? ' done' : ''}${isOverdue(t) ? ' overdue' : ''}">
+          <button class="check${t.done ? ' on' : ''}" onclick="toggleTask(${t.id})" aria-label="toggle task"></button>
+          <div class="task-body">
+            <div class="task-text">${escHtml(t.text)}</div>
+            <div class="task-meta">
+              <span class="badge b-${t.priority}">${t.priority}</span>
+              ${dueBadge}
+            </div>
+          </div>
+          <button class="del" onclick="deleteTask(${t.id})" aria-label="delete task">&times;</button>
+        </div>`;
+    }).join('');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ── Filters ── */
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filter = btn.dataset.filter;
+      render();
+    });
+  });
+
+  /* ── Keyboard shortcut ── */
+  document.getElementById('task-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  /* ── Date label ── */
+  document.getElementById('date-label').textContent = new Date()
+    .toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' })
+    .toLowerCase();
+
+  /* ── Set min date ── */
+  document.getElementById('due-input').min = todayStr();
+
+  /* ── Boot ── */
+  load();
+  render();
+</script>
+</body>
+</html>
